@@ -1,0 +1,48 @@
+services:
+  # Backend API Service
+  - type: web
+    name: riskmind-api
+    runtime: python
+    pythonVersion: 3.11
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: riskmind-db
+          property: connectionString
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash-lite
+
+  # Frontend Static Site
+  - type: static-site
+    name: riskmind-web
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    buildFilter:
+      paths:
+        - frontend/**
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: riskmind-api
+          property: url
+
+  # PostgreSQL Database
+databases:
+  - name: riskmind-db
+    databaseName: riskmind
+    user: riskmind_user
+    region: ohio
+    plan: free

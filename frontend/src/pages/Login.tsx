@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Shield, Mail, Lock, ArrowRight, Loader2, User } from 'lucide-react'
 import apiService from '../services/api'
@@ -12,9 +12,30 @@ export default function Login() {
     const navigate = useNavigate()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [selectedUser, setSelectedUser] = useState<string | null>(null)
+
+    useEffect(() => {
+        // Auto-login on mount
+        const autoLogin = async () => {
+            try {
+                const data = await apiService.login('sarah@apexuw.com', 'sarah123')
+                localStorage.setItem('riskmind_user', JSON.stringify({
+                    email: data.email,
+                    name: data.full_name,
+                    role: data.role,
+                    assigned_policies: data.assigned_policies,
+                    loginTime: new Date().toISOString(),
+                }))
+                navigate('/')
+            } catch (err: any) {
+                setLoading(false)
+                console.error('Auto-login failed:', err)
+            }
+        }
+        autoLogin()
+    }, [navigate])
 
     const selectUser = (userEmail: string) => {
         setEmail(userEmail)
@@ -56,120 +77,132 @@ export default function Login() {
                     <h1 style={{ color: '#FF5A5F' }}>RiskMind</h1>
                 </div>
 
-                {/* Title */}
-                <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text)', marginBottom: '0.5rem' }}>
-                        Welcome back
-                    </h2>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>
-                        Sign in to your underwriting account
-                    </p>
-                </div>
-
-                {/* Error Message */}
-                {error && (
-                    <div style={{
-                        background: 'var(--danger-light)',
-                        borderRadius: '0.5rem',
-                        padding: '0.875rem 1rem',
-                        marginBottom: '1.5rem',
-                        color: 'var(--danger)',
-                        fontSize: '0.875rem',
-                        fontWeight: 500
-                    }}>
-                        {error}
+                {/* Loading State */}
+                {loading && (
+                    <div style={{ textAlign: 'center', padding: '3rem 0' }}>
+                        <Loader2 style={{ width: '2rem', height: '2rem', animation: 'spin 1s linear infinite', color: '#FF5A5F', margin: '0 auto', marginBottom: '1rem' }} />
+                        <p style={{ color: 'var(--text-muted)' }}>Loading dashboard...</p>
                     </div>
                 )}
 
-                {/* User Selection */}
-                <div className="login-users">
-                    {USERS.map(u => (
-                        <button
-                            key={u.email}
-                            type="button"
-                            className={`login-user-tile${selectedUser === u.email ? ' active' : ''}`}
-                            onClick={() => selectUser(u.email)}
-                        >
-                            <div className="login-user-avatar">
-                                <span>{u.initials}</span>
-                            </div>
-                            <div className="login-user-info">
-                                <span className="login-user-name">{u.name}</span>
-                                <span className="login-user-email">{u.masked}</span>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handleLogin}>
-                    <div className="input-group">
-                        <label className="input-label">Email</label>
-                        <div style={{ position: 'relative' }}>
-                            <Mail style={{
-                                position: 'absolute',
-                                left: '1rem',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                width: '1.125rem',
-                                height: '1.125rem',
-                                color: 'var(--text-light)'
-                            }} />
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="you@apexuw.com"
-                                className="input-field"
-                                style={{ paddingLeft: '2.75rem' }}
-                                required
-                            />
+                {/* Title */}
+                {!loading && (
+                    <>
+                        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+                            <h2 style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text)', marginBottom: '0.5rem' }}>
+                                Welcome back
+                            </h2>
+                            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>
+                                Sign in to your underwriting account
+                            </p>
                         </div>
-                    </div>
 
-                    <div className="input-group">
-                        <label className="input-label">Password</label>
-                        <div style={{ position: 'relative' }}>
-                            <Lock style={{
-                                position: 'absolute',
-                                left: '1rem',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                width: '1.125rem',
-                                height: '1.125rem',
-                                color: 'var(--text-light)'
-                            }} />
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter your password"
-                                className="input-field"
-                                style={{ paddingLeft: '2.75rem' }}
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        className="btn btn-primary"
-                        style={{ width: '100%', marginTop: '0.5rem' }}
-                        disabled={loading}
-                    >
-                        {loading ? (
-                            <>
-                                <Loader2 style={{ width: '1.125rem', height: '1.125rem', animation: 'spin 1s linear infinite' }} />
-                                Signing in...
-                            </>
-                        ) : (
-                            <>
-                                Sign in
-                                <ArrowRight style={{ width: '1.125rem', height: '1.125rem' }} />
-                            </>
+                        {/* Error Message */}
+                        {error && (
+                            <div style={{
+                                background: 'var(--danger-light)',
+                                borderRadius: '0.5rem',
+                                padding: '0.875rem 1rem',
+                                marginBottom: '1.5rem',
+                                color: 'var(--danger)',
+                                fontSize: '0.875rem',
+                                fontWeight: 500
+                            }}>
+                                {error}
+                            </div>
                         )}
-                    </button>
-                </form>
+
+                        {/* User Selection */}
+                        <div className="login-users">
+                            {USERS.map(u => (
+                                <button
+                                    key={u.email}
+                                    type="button"
+                                    className={`login-user-tile${selectedUser === u.email ? ' active' : ''}`}
+                                    onClick={() => selectUser(u.email)}
+                                >
+                                    <div className="login-user-avatar">
+                                        <span>{u.initials}</span>
+                                    </div>
+                                    <div className="login-user-info">
+                                        <span className="login-user-name">{u.name}</span>
+                                        <span className="login-user-email">{u.masked}</span>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Form */}
+                        <form onSubmit={handleLogin}>
+                            <div className="input-group">
+                                <label className="input-label">Email</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Mail style={{
+                                        position: 'absolute',
+                                        left: '1rem',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        width: '1.125rem',
+                                        height: '1.125rem',
+                                        color: 'var(--text-light)'
+                                    }} />
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="you@apexuw.com"
+                                        className="input-field"
+                                        style={{ paddingLeft: '2.75rem' }}
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <label className="input-label">Password</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Lock style={{
+                                        position: 'absolute',
+                                        left: '1rem',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        width: '1.125rem',
+                                        height: '1.125rem',
+                                        color: 'var(--text-light)'
+                                    }} />
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        placeholder="Enter your password"
+                                        className="input-field"
+                                        style={{ paddingLeft: '2.75rem' }}
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="btn btn-primary"
+                                style={{ width: '100%', marginTop: '0.5rem' }}
+                                disabled={loading}
+                            >
+                                {loading ? (
+                                    <>
+                                        <Loader2 style={{ width: '1.125rem', height: '1.125rem', animation: 'spin 1s linear infinite' }} />
+                                        Signing in...
+                                    </>
+                                ) : (
+                                    <>
+                                        Sign in
+                                        <ArrowRight style={{ width: '1.125rem', height: '1.125rem' }} />
+                                    </>
+                                )}
+                            </button>
+                        </form>
+                    </>
+                )}
 
             </div>
         </div>
